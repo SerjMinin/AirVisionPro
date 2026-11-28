@@ -32,12 +32,12 @@
  *              "#a4133c" burgundy     — extreme
  *    text  — advice text (Russian; translation into 11 languages is a later task).
  *
- *  The array has two parts:
- *    PART 1 (a01–a74)  — advice WITHOUT trigger conditions (catalog texts
- *                        only). Grouped by topic. Conditions are being
- *                        added topic by topic.
- *    PART 2 (a75–a121) — advice WITH trigger conditions (thresholds,
- *                        sources and logic live in app.js / settings.js).
+ *  The array is one single list, grouped by topic.
+ *    Trigger logic is NOT stored here: thresholds, sources and checks live
+ *                        in app.js and settings.js. An advice whose id has no check in app.js
+ *                        is shown grey in the settings window (no output algorithm yet).
+ *    Topic groups are only for readability; the final order is set by id.
+ *                        Colors of a117–a121 are set in app.js, not here.
  *
  *  Order inside the source file is by topic; at the end of the file the
  *  array is sorted by the id number, so the final order is a01, a02, ...
@@ -48,10 +48,6 @@
  */
 
 const ADVICE_LIST = [
-
-/* =====================================================================
- *  PART 1 — advice WITHOUT trigger conditions (a01–a74)
- * ===================================================================== */
 
   /* ----- Pressure ----- */
   { id:"a01", crit:false, color:"#ff9d4d", text:"Аномально высокое давление." },
@@ -80,7 +76,6 @@ const ADVICE_LIST = [
   { id:"a09", crit:false, color:"#ff9d4d", text:"Высокий риск летнего смога." },
   { id:"a14", crit:false, color:"#ff9d4d", text:"Дома высокий (это плохо) индекс качества воздуха — AQI." },
   { id:"a15", crit:false, color:"#ffcf4d", text:"Дома пора менять фильтр очистителя — растёт фоновый PM." },
-  { id:"a46", crit:false, color:"#ffcf4d", text:"Превышен порог PM0.5." },
   { id:"a35", crit:true,  color:"#ff4d4d", text:"Обнаружено химическое загрязнение, включите очиститель воздуха." },
   { id:"a36", crit:true,  color:"#ff4d4d", text:"Обнаружено химическое загрязнение, закройте окна." },
   { id:"a66", crit:false, color:"#ff9d4d", text:"Сегодня высокий риск приступов астмы." },
@@ -122,10 +117,6 @@ const ADVICE_LIST = [
   { id:"a12", crit:false, color:"#ffcf4d", text:"Диагностика. Высока вероятность деградации модуля — дрейф/расхождение показаний." },
   { id:"a13", crit:false, text:"Дисплей домашнего устройства. Включена адаптивная яркость по датчику освещённости." },
   { id:"a39", crit:false, color:"#ffcf4d", text:"Питание. Аккумулятор разряжается, показываю остаток заряда и время работы." },
-
-/* =====================================================================
- *  PART 2 — advice WITH trigger conditions (a75–a121)
- * ===================================================================== */
 
   /* ----- Gases: danger level and where the gas goes (yellow, red, dark red) ----- */
   { id:"a75", crit:false, color:"#ff4d4d", text:"Диоксид серы SO₂ - Кратковременное превышение опасно. Оседает вниз." },
