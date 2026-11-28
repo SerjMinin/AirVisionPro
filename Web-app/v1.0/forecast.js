@@ -52,7 +52,7 @@ async function fetchOMForecast(baseUrl, source, defMap){
   fields.forEach(f => {
     const arr = j.hourly && j.hourly[f];
     if (!arr) return;
-    out[f] = time.map((tt,i) => ({ ts: Math.floor(Date.parse(tt+":00Z")/1000), val: Number(arr[i]) }))
+    out[f] = time.map((tt,i) => ({ ts: Math.floor(Date.parse(tt+":00Z")/1000), val: (arr[i] === null || arr[i] === undefined) ? NaN : Number(arr[i]) }))
                  .filter(x => !isNaN(x.val) && !isNaN(x.ts) && x.ts >= nowH && x.ts <= lim3);
   });
   return out;
