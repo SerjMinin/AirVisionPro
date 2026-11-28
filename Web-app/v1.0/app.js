@@ -423,15 +423,6 @@ const zeroLinePlugin = {
     ctx.restore();
   }
 };
-
-function fmtTick(unix, range) {
-  const d = locDate(unix); const p = n => String(n).padStart(2,"0");
-  if (range==="24h")  return p(d.getUTCHours());
-  if (range==="week") return p(d.getUTCDate())+"."+p(d.getUTCMonth()+1);
-  if (range==="month")return p(d.getUTCDate());
-  return p(d.getUTCMonth()+1);
-}
-
 function showCanvasGraph() { document.getElementById("chart").style.display="block"; document.getElementById("compass").style.display="none"; }
 function showCompass()     { document.getElementById("chart").style.display="none"; document.getElementById("compass").style.display="block"; }
 
@@ -724,27 +715,6 @@ async function startDashboard() {
   window.addEventListener("resize", () => { if (currentView==="param") renderParam(currentKey); });
 }
 /* ===== Температура: линия «AV_Ощущается как» ===== */
-function feelsLikeC0(T, rh, windMs) {
-  let dWC = 0, dHI = 0;
-  if (windMs != null) {
-    const V = windMs * 3.6;
-    if (V > 4.8) {
-      const v = Math.pow(V, 0.16);
-      dWC = Math.min(0, 13.12 + 0.6215*T - 11.37*v + 0.3965*T*v - T);
-    }
-  }
-  if (rh != null) {
-    const F = T*9/5 + 32;
-    let hi = (0.5*(F + 61 + (F-68)*1.2 + rh*0.094) + F) / 2;
-    if (hi >= 80) {
-      hi = -42.379 + 2.04901523*F + 10.14333127*rh - 0.22475541*F*rh - 0.00683783*F*F
-         - 0.05481717*rh*rh + 0.00122874*F*F*rh + 0.00085282*F*rh*rh - 0.00000199*F*F*rh*rh;
-    }
-    dHI = Math.max(0, (hi - 32)*5/9 - T);
-  }
-  const w = Math.min(1, Math.max(0, (T - 10) / 17));
-  return T + (1 - w)*dWC + w*dHI;
-}
 function tdWebParam(source, kind) {
   const defs = { "open-meteo": (typeof OPENMETEO_DEFAULT_MAP !== "undefined" ? OPENMETEO_DEFAULT_MAP : {}),
                  "owm": (typeof OWM_DEFAULT_MAP !== "undefined" ? OWM_DEFAULT_MAP : {}) };
@@ -766,28 +736,6 @@ async function tdWeb(source, kind, from, to) {
     const last = out.length ? out[out.length-1].ts : Math.floor(Date.now()/1000);
     const f = await loadWeatherForecast(source, param);
     (f || []).forEach(o => { if (o.ts > last && o.ts <= to) out.push({ ts: o.ts, val: Number(o.val)*k }); });
-  }
-  return out;
-}
-function tdWebParam0(source, kind) {
-  const defs = { "open-meteo": (typeof OPENMETEO_DEFAULT_MAP !== "undefined" ? OPENMETEO_DEFAULT_MAP : {}),
-                 "owm": (typeof OWM_DEFAULT_MAP !== "undefined" ? OWM_DEFAULT_MAP : {}) };
-  const gs = (SETTINGS.weather_sources && SETTINGS.weather_sources[source]) || {};
-  const map = (gs.map && Object.keys(gs.map).length) ? gs.map : (defs[source] || {});
-  for (const k in map) if (map[k] === kind) return k;
-  return null;
-}
-async function tdWeb0(source, kind, from, to) {
-  const cfgId = source === "owm" ? "owm" : "open_meteo";
-  if (SETTINGS.config_items[cfgId] === false) return [];
-  const param = tdWebParam(source, kind);
-  if (!param) return [];
-  const rows = await loadWeatherSeries(source, param, from, to);
-  const out = rows.map(r => ({ ts: Date.parse(r.ts_utc)/1000, val: Number(r.val) }));
-  if (offsetSteps === 0 && typeof loadWeatherForecast === "function") {
-    const last = out.length ? out[out.length-1].ts : Math.floor(Date.now()/1000);
-    const f = await loadWeatherForecast(source, param);
-    (f || []).forEach(o => { if (o.ts > last && o.ts <= to) out.push({ ts: o.ts, val: Number(o.val) }); });
   }
   return out;
 }
