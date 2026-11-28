@@ -27,7 +27,6 @@
   <style>body { visibility: hidden; }</style>
 </head>
 <body class="page-dash">
-
   <header class="topbar">
     <div class="brand-row">
       <svg class="brand-bird" viewBox="0 0 412 405" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -65,7 +64,6 @@
       </button>
     </div>
   </header>
-
   <main class="chart-area">
     <div class="chart-head">
       <div style="display:flex; align-items:center; gap:10px;">
@@ -76,12 +74,10 @@
       </div>
       <div class="range-bar" id="range-bar"></div>
     </div>
-
     <div class="chart-box" id="chart-box-wrap">
       <canvas id="chart"></canvas>
       <canvas id="compass"></canvas>
     </div>
-
     <div class="extra-box" id="extra-view" style="display:none;">
       <div id="api-panel" style="display:none;"><div id="api-body"></div>
         <div style="margin-top:14px;"><button class="set-btn" onclick="saveApiOut()" data-i18n="set_save">Сохранить</button></div>
@@ -94,9 +90,7 @@
       </div>
     </div>
   </main>
-
   <div class="advice" id="advice" data-i18n="advice_default">Советы появятся по мере поступления данных.</div>
-
   <nav class="tabs-wrap">
     <button class="icon-btn tabs-nav" onclick="scrollTabs(-1)" title="Влево">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 6l-6 6 6 6"/></svg>
@@ -106,7 +100,6 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6l6 6-6 6"/></svg>
     </button>
   </nav>
-
   <!-- Главные настройки -->
   <div class="modal" id="settings-modal">
     <div class="modal-card">
@@ -120,7 +113,6 @@
       </div>
     </div>
   </div>
-
   <!-- По-страничные настройки -->
   <div class="modal" id="param-modal">
     <div class="modal-card">
@@ -134,7 +126,6 @@
       </div>
     </div>
   </div>
-
 <!-- Окно: настройка источника «Open-Meteo» -->
   <div class="modal" id="src-openmeteo-modal">
     <div class="modal-card">
@@ -151,7 +142,6 @@
       </div>
     </div>
   </div>
-
 <!-- Окно: настройка источника «Open-Meteo Air Quality» -->
   <div class="modal" id="src-airquality-modal">
     <div class="modal-card">
@@ -168,7 +158,6 @@
       </div>
     </div>
   </div>
-
 <!-- Окно: настройка источника «OpenWeatherMap» -->
   <div class="modal" id="src-owm-modal">
     <div class="modal-card">
@@ -185,7 +174,6 @@
       </div>
     </div>
   </div>
-
 <!-- Окно: Уличное устройство -->
   <div class="modal" id="src-dev-out-modal">
     <div class="modal-card">
@@ -202,7 +190,6 @@
       </div>
     </div>
   </div>
-
   <!-- Окно: Домашнее устройство -->
   <div class="modal" id="src-dev-in-modal">
     <div class="modal-card">
@@ -219,7 +206,6 @@
       </div>
     </div>
   </div>
-
   <!-- Окно: цвет линии графика -->
   <div class="modal" id="linecolor-modal">
     <div class="modal-card" style="max-width:360px;">
@@ -244,7 +230,6 @@
       </div>
     </div>
   </div>
-
   <!-- Настройки Магнитных бурь -->
    <!-- Окно: настройка источника «Магнитные бури» -->
   <div class="modal" id="src-geomag-modal">
@@ -273,12 +258,11 @@
       </div>
     </div>
   </div>
-
   <script src="settings.js"></script>
   <script src="app.js"></script>
+  <script src="advice-engine.js"></script>
   <script>startDashboard();</script>
- 
-  <div id="loader" class="loader-overlay">
+   <div id="loader" class="loader-overlay">
   <div class="loader-ring"><span></span><span></span><span></span><span></span></div>
   <div class="loader-text" id="loader-text" data-i18n="loading">Загрузка…</div>
 </div>
