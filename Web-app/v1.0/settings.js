@@ -1916,3 +1916,73 @@ applyParamSettings = async function () {
   }
   return _applyParamSettingsPrevRad();
 };
+/* ===== Источники для советов: одинаковый блок внизу окна шестерёнки каждой вкладки =====
+   Что здесь есть:
+   1) advSrcList(key) — список датчиков, которые присылают параметр вкладки key:
+      сначала домашнее устройство (In_…), потом уличное (Out_…), потом интернет-источники.
+      Правила те же, что у графика: устройство включено и введён серийный номер,
+      интернет-источник не выключен, параметр не стоит «Не показывать».
+      Названия — как у линий на графике.
+   2) Блок с одним выпадающим списком: «Авто» + все датчики из advSrcList.
+   3) Хранение: SETTINGS.adv_src[ключ вкладки] = "in:КЛЮЧ" | "out:КЛЮЧ" | "web:источник:параметр".
+      «Авто» не хранится.
+   Блок влияет только на советы (читает advSourceValue в advice-engine.js), графики не трогает. */
+function advSrcList(key) {
+  const out = [];
+  const ci = SETTINGS.config_items || {};
+  ["in", "out"].forEach(which => {
+    const sn = which === "out" ? SETTINGS.sn_out : SETTINGS.sn_in;
+    if (ci["dev_" + which] !== true || !sn) return;
+    const dmap = (SETTINGS.devices && SETTINGS.devices[which] && SETTINGS.devices[which].map) || {};
+    Object.keys(dmap).forEach(dk => {
+      if (dmap[dk] === key) out.push({ id: which + ":" + dk, which: which, dk: dk, label: dk });
+    });
+  });
+  const WS = [
+    { source: "open-meteo",     cfg: "open_meteo",     prefix: "iOM_",
+      names: (typeof OPENMETEO_NAMES !== "undefined" ? OPENMETEO_NAMES : {}),
+      defMap: (typeof OPENMETEO_DEFAULT_MAP !== "undefined" ? OPENMETEO_DEFAULT_MAP : {}) },
+    { source: "open-meteo-air", cfg: "open_meteo_air", prefix: "iOA_",
+      names: (typeof AIRQUALITY_NAMES !== "undefined" ? AIRQUALITY_NAMES : {}),
+      defMap: (typeof AIRQUALITY_DEFAULT_MAP !== "undefined" ? AIRQUALITY_DEFAULT_MAP : {}) },
+    { source: "owm",            cfg: "owm",            prefix: "iOWM_",
+      names: (typeof OWM_NAMES !== "undefined" ? OWM_NAMES : {}),
+      defMap: (typeof OWM_DEFAULT_MAP !== "undefined" ? OWM_DEFAULT_MAP : {}) }
+  ];
+  WS.forEach(ws => {
+    if (ci[ws.cfg] === false) return;
+    const gs = (SETTINGS.weather_sources && SETTINGS.weather_sources[ws.source]) || {};
+    const wmap = (gs.map && Object.keys(gs.map).length) ? gs.map : ws.defMap;
+    Object.keys(wmap).forEach(param => {
+      if (wmap[param] !== key) return;
+      const nm = (param in ws.names ? ws.names[param] : param);
+      out.push({ id: "web:" + ws.source + ":" + param, source: ws.source, param: param, label: ws.prefix + nm });
+    });
+  });
+  return out;
+}
+function advSrcBlockBuild() {
+  const key = currentKey;
+  const opts = [{ id: "auto", label: prT("adv_src_auto", "Авто") }]
+    .concat(advSrcList(key).map(x => ({ id: x.id, label: x.label })));
+  const cur = (SETTINGS.adv_src && SETTINGS.adv_src[key]) || "auto";
+  const html = '<div class="set-section"><h3>' + prT("adv_src_title", "Источники для советов") + '</h3>' +
+    '<div class="set-row"><label>' + prT("adv_src_l", "Источник") + '</label>' + selHtml("adv_src_sel", opts, cur) + '</div>' +
+    '<div class="param-desc" style="margin-top:8px;">' +
+    prT("adv_src_d", "Откуда брать значение для советов этой вкладки. «Авто»: сначала домашнее устройство, потом уличное, потом интернет; если источник пропал, берётся следующий. Графики этот выбор не меняет.") +
+    '</div></div>';
+  document.getElementById("param-body").insertAdjacentHTML("beforeend", html);
+  document.getElementById("param-save").style.display = "";
+  document.getElementById("param-cancel").textContent = t("set_cancel");
+}
+function advSrcBlockRead() {
+  const el = document.getElementById("adv_src_sel");
+  if (!el) return;
+  if (!SETTINGS.adv_src) SETTINGS.adv_src = {};
+  if (!el.value || el.value === "auto") delete SETTINGS.adv_src[currentKey];
+  else SETTINGS.adv_src[currentKey] = el.value;
+}
+const _buildParamSettingsPrevAdvSrc = buildParamSettings;
+buildParamSettings = function () { _buildParamSettingsPrevAdvSrc(); advSrcBlockBuild(); };
+const _applyParamSettingsPrevAdvSrc = applyParamSettings;
+applyParamSettings = async function () { advSrcBlockRead(); return _applyParamSettingsPrevAdvSrc(); };

@@ -175,9 +175,34 @@ async function advWebLatest(sources, kind) {
   }
   return null;
 }
-
+/* ----- The source chosen for the advice of a tab ("Источники для советов" in the gear window) -----
+   advSourceValue(key) returns ONE number for the tab "key":
+   - a sensor chosen by hand: its latest value; if it is gone (no fresh value) — "Авто";
+   - "Авто": the first source that has a value, in the order home (In_) → street (Out_) → internet.
+   The list of sensors comes from advSrcList() of settings.js. */
+async function advWebParamLatest(source, param) {
+  const now = Math.floor(Date.now() / 1000);
+  const rows = await loadWeatherSeries(source, param, now - 3 * 3600, now);
+  return rows.length ? Number(rows[rows.length - 1].val) : null;
+}
+async function advSourceRead(it) {
+  if (it.dk) return advLatestDeviceKey(it.which, it.dk);
+  return advWebParamLatest(it.source, it.param);
+}
+async function advSourceValue(key) {
+  const list = advSrcList(key);
+  const chosen = SETTINGS.adv_src && SETTINGS.adv_src[key];
+  if (chosen && chosen !== "auto") {
+    const it = list.find(x => x.id === chosen);
+    if (it) { const v = await advSourceRead(it); if (v !== null && isFinite(v)) return v; }
+  }
+  for (const it of list) {
+    const v = await advSourceRead(it);
+    if (v !== null && isFinite(v)) return v;
+  }
+  return null;
+}
 /* ======================= 4. THE LINE: CHOOSE AND SHOW ======================= */
-
 function advPickNext() {
   const ids = Object.keys(advTick.active).filter(i => advTick.active[i]);
   if (!ids.length) return null;
@@ -191,12 +216,10 @@ function advPickNext() {
   }
   return pool[0];
 }
-
 function advStop() {
   if (advTick.timer) { clearTimeout(advTick.timer); advTick.timer = null; }
   if (advTick.anim) { advTick.anim.onfinish = null; advTick.anim.cancel(); advTick.anim = null; }
 }
-
 function advClear() {
   advStop();
   advTick.cur = null;
@@ -206,14 +229,12 @@ function advClear() {
   el.style.color = ""; el.style.overflow = ""; el.style.whiteSpace = "";
   el.textContent = t("advice_default");
 }
-
 /* mode + speed signature: when it changes, the running message is rebuilt at once */
 function advSig() {
   const a = (SETTINGS && SETTINGS.advice) || {};
   const sp = Number(a.speed);
   return (a.mode || "sequence") + "|" + ((sp >= 1 && sp <= 10) ? sp : 5);
 }
-
 function advShow(id) {
   const el = document.getElementById("advice");
   const it = ADVICE_LIST.find(x => x.id === id);
@@ -253,7 +274,6 @@ function advShow(id) {
     advTick.timer = setTimeout(() => advNext(), Math.max(5000, text.length * 600 / speed));
   }
 }
-
 /* fresh = true: the aurora percent was just refreshed, do not ask again */
 async function advNext(fresh) {
   if (advTick.nexting) return;
