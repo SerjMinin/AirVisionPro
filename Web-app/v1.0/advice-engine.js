@@ -625,6 +625,50 @@ async function advCheckPressure() {
   advLevels(["a10", "a01"], [thr.high, thr.anom_high], v, t => t - 3, true);
   advLevels(["a34", "a02"], [-thr.low, -thr.anom_low], -v, t => t - 3, true);
 }
+/* ----- AQI levels (a70–a74): the latest value of the AV_AQI line -----
+   Counted exactly as the chart line does (functions of app.js: aqiHourValue, aqiHourMap,
+   aqiDevKey, aqiWebParam, aqiLoadDev, aqiLoadWeb, AQI_KEYS). The source of every
+   pollutant follows the choice made in the gear window of the AQI tab.
+   The newest hour with a result wins (the current hour, then up to 2 hours back).
+   Exactly one advice is active; levels start at 51 / 101 / 151 / 201 / 301. */
+async function advAqiValue() {
+  const cfg = SETTINGS.aqi || {};
+  if (cfg.on === false) return null;
+  const ci = SETTINGS.config_items || {};
+  const now = Math.floor(Date.now() / 1000);
+  const from = now - 13 * 3600;
+  const maps = {};
+  for (const k of AQI_KEYS) {
+    const src = (cfg[k] === "dev" || cfg[k] === "open-meteo-air") ? cfg[k] : "auto";
+    const dm = new Map(), wm = new Map();
+    if (src !== "open-meteo-air" && ci.dev_out === true && SETTINGS.sn_out) {
+      const dk = aqiDevKey(k);
+      if (dk) aqiHourMap(await aqiLoadDev(SETTINGS.sn_out, dk, from, now)).forEach((v, h) => dm.set(h, v));
+    }
+    if (src !== "dev" && ci.open_meteo_air !== false) {
+      const pn = aqiWebParam(k);
+      if (pn) {
+        const w = await aqiLoadWeb(pn, from, now, false);
+        aqiHourMap(w.fact).forEach((v, h) => wm.set(h, v));
+      }
+    }
+    const m = new Map(wm);
+    dm.forEach((v, h) => m.set(h, v));
+    maps[k] = m;
+  }
+  const h0 = Math.floor(now / 3600);
+  for (let h = h0; h >= h0 - 2; h--) {
+    const v = aqiHourValue(maps, h);
+    if (v !== null && isFinite(v)) return v;
+  }
+  return null;
+}
+async function advCheckAqi() {
+  const ids = ["a70", "a71", "a72", "a73", "a74"];
+  const v = await advAqiValue();
+  if (v === null || !isFinite(v)) { advDropAll(ids); return; }
+  advLevels(ids, [51, 101, 151, 201, 301], v, t => t * 0.9, true);
+}
 /* ============================ 7. TABLE OF CHECKS ============================
    One line per topic. The order is the order of running. */
 advRegister({ name: "gas",      ids: ["a75", "a76", "a77", "a78", "a79", "a80", "a81", "a82"], run: advCheckGas });
@@ -638,6 +682,7 @@ advRegister({ name: "humidity", ids: ["a100", "a101", "a102", "a103"],          
 advRegister({ name: "pm",       ids: ["a104", "a105", "a106", "a107", "a108", "a109", "a110", "a111"], run: advCheckPm });
 advRegister({ name: "radiation", ids: ["a112", "a113", "a114", "a115", "a116"],              run: advCheckRad });
 advRegister({ name: "pressure", ids: ["a01", "a10", "a34", "a02"],                          run: advCheckPressure });
+advRegister({ name: "aqi",      ids: ["a70", "a71", "a72", "a73", "a74"],                    run: advCheckAqi });
 advRegister({ name: "aurora",   ids: ["a117", "a118", "a119", "a120", "a121"],               run: advCheckAurora, every: 60000, first: 6000 });
 
 /* ============================ 8. START ============================ */
