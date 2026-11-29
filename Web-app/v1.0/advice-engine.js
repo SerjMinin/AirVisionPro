@@ -73,7 +73,7 @@
  *                  pollenCfg(), POLLEN_KINDS, humCfg(), pmCfg(), PM_KINDS,
  *                  radCfg(), radDevHas(), radStreetExists(), ch4Cfg()
  *    app.js:       client (Supabase), loadWeatherSeries(), TZ_OFFSET, ch4TempRefresh()
- *    units.js:     ch4UgPerPpm(), CH4_T
+ *    units.js:     ch4UgPerPpm(), CH4_T, effectivePressureThresholds()
  *    i18n.js:      t()  (the default text of the line, key "advice_default")
  *    geomag.js:    geomagLat(), normalizeKp(), getForecastJson(), auroraVisible()
  * =====================================================================
@@ -601,7 +601,30 @@ async function advCheckAurora() {
   await advAurPctUpdate();
   advKick(true);
 }
-
+/* ----- Pressure (a01 abnormally high, a10 high, a34 low, a02 abnormally low) -----
+   The value is the pressure "at the place" (as on the chart), the thresholds are
+   effectivePressureThresholds(SETTINGS): already recalculated for the altitude.
+   Source: SETTINGS.pressure_src ("out", "in", "open-meteo", "owm") when the user
+   chose one by hand; otherwise automatic: outdoor device, home device, Open-Meteo, OWM.
+   Exactly one advice is active; it is switched off 3 hPa after the border. */
+async function advPressureValue() {
+  const src = SETTINGS.pressure_src || "auto";
+  if (src === "out") return advLatestDevice("out", "pressure");
+  if (src === "in") return advLatestDevice("in", "pressure");
+  if (src === "open-meteo" || src === "owm") return advWebLatest([src], "pressure");
+  let v = await advLatestDevice("out", "pressure");
+  if (v === null || !isFinite(v)) v = await advLatestDevice("in", "pressure");
+  if (v === null || !isFinite(v)) v = await advWebLatest(["open-meteo", "owm"], "pressure");
+  return v;
+}
+async function advCheckPressure() {
+  const ids = ["a10", "a01", "a34", "a02"];
+  const v = await advPressureValue();
+  if (v === null || !isFinite(v)) { advDropAll(ids); return; }
+  const thr = effectivePressureThresholds(SETTINGS);
+  advLevels(["a10", "a01"], [thr.high, thr.anom_high], v, t => t - 3, true);
+  advLevels(["a34", "a02"], [-thr.low, -thr.anom_low], -v, t => t - 3, true);
+}
 /* ============================ 7. TABLE OF CHECKS ============================
    One line per topic. The order is the order of running. */
 advRegister({ name: "gas",      ids: ["a75", "a76", "a77", "a78", "a79", "a80", "a81", "a82"], run: advCheckGas });
@@ -614,6 +637,7 @@ advRegister({ name: "methane",  ids: ["a99"],                                   
 advRegister({ name: "humidity", ids: ["a100", "a101", "a102", "a103"],                       run: advCheckHum });
 advRegister({ name: "pm",       ids: ["a104", "a105", "a106", "a107", "a108", "a109", "a110", "a111"], run: advCheckPm });
 advRegister({ name: "radiation", ids: ["a112", "a113", "a114", "a115", "a116"],              run: advCheckRad });
+advRegister({ name: "pressure", ids: ["a01", "a10", "a34", "a02"],                          run: advCheckPressure });
 advRegister({ name: "aurora",   ids: ["a117", "a118", "a119", "a120", "a121"],               run: advCheckAurora, every: 60000, first: 6000 });
 
 /* ============================ 8. START ============================ */
